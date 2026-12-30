@@ -1019,6 +1019,12 @@ def are_circuits_equivalent(
         circuit1 = parser.simplify(circuit1)
         circuit2 = parser.simplify(circuit2)
 
+    # Equal-valued components can cancel in series-parallel combinations.
+    types1 = sorted(parser.get_component_types(circuit1))
+    types2 = sorted(parser.get_component_types(circuit2))
+    if types1 != types2:
+        return False
+
     def x0(circuit: str) -> np.ndarray[float]:
         """Custom x0 to test if two circuits are equivalent by comparing Z(x0).
 
@@ -1092,10 +1098,11 @@ def find_duplicate_circuits(
     freq = np.logspace(-3, 3, 10)
     Z = [generate_circuit_fn(circuit)(freq, x0(circuit)) for circuit in circuits]
     y = np.abs(gmean(Z, axis=1))
-    y_unique = np.unique(y)
-    indices = [np.where(y == v)[0] for v in y_unique]
-    indices = sorted(indices, key=lambda elem: elem[0])  # Retain original order
-    return indices
+    groups = {}
+    for i, circuit in enumerate(circuits):
+        components = tuple(sorted(parser.get_component_types(circuit)))
+        groups.setdefault((components, y[i]), []).append(i)
+    return [np.array(group) for group in groups.values()]
 
 
 # <<< Circuit utils
