@@ -376,3 +376,11 @@ def test_is_ndfarray_like_valid_inputs():
 def test_is_ndfarray_like_invalid_inputs():
     assert ae.utils.is_ndfarray_like({"a": 1}) is False
     assert ae.utils.is_ndfarray_like([{"a": 1}]) is False
+
+
+def test_repeated_components_do_not_collapse_to_a_single_element():
+    circuits = ["P1", "[P1-P2,P3-P4]", "[P4-P3,P2-P1]"]
+    assert not ae.utils.are_circuits_equivalent(circuits[0], circuits[1])
+    assert ae.utils.are_circuits_equivalent(circuits[1], circuits[2])
+    groups = ae.utils.find_duplicate_circuits(circuits)
+    assert [list(group) for group in groups] == [[0], [1, 2]]
